@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Deixa Eu Levar</title>
+  
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Poppins', sans-serif;
+    }
+    
+    body {
+      background: linear-gradient(135deg, #0f172a, #111827, #1e293b);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      color: white;
+    }
+    
+    .card {
+      width: 100%;
+      max-width: 520px;
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(12px);
+      border-radius: 30px;
+      padding: 25px;
+    }
+    
+    .logo {
+      font-size: 38px;
+      font-weight: 700;
+      text-align: center;
+      color: #22c55e;
+      margin-bottom: 10px;
+    }
+    
+    .sub {
+      text-align: center;
+      margin-bottom: 25px;
+      color: #cbd5e1;
+    }
+    
+    .info-box {
+      background: #22c55e;
+      padding: 12px;
+      border-radius: 14px;
+      text-align: center;
+      font-weight: 600;
+      margin-bottom: 20px;
+    }
+    
+    .input-group {
+      margin-bottom: 18px;
+    }
+    
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 14px;
+    }
+    
+    input {
+      width: 100%;
+      padding: 16px;
+      border: none;
+      border-radius: 16px;
+      background: #1e293b;
+      color: white;
+      font-size: 16px;
+      outline: none;
+    }
+    
+    button {
+      width: 100%;
+      padding: 18px;
+      border: none;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: white;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    
+    .resultado {
+      margin-top: 25px;
+      display: none;
+      background: #0f172a;
+      padding: 20px;
+      border-radius: 20px;
+    }
+    
+    .valor {
+      font-size: 42px;
+      font-weight: 700;
+      color: #22c55e;
+      margin-top: 10px;
+    }
+    
+    .info {
+      margin-top: 15px;
+      line-height: 1.8;
+      color: #cbd5e1;
+    }
+    
+    .whats {
+      display: block;
+      text-align: center;
+      text-decoration: none;
+      background: #25d366;
+      padding: 17px;
+      border-radius: 18px;
+      color: white;
+      font-size: 18px;
+      font-weight: 700;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+
+<body>
+  
+  <div class="card">
+    
+    <div class="logo">🚚 Deixa Eu Levar</div>
+    
+    <div class="sub">
+      Entrega rápida • Fácil • Seguro
+    </div>
+    
+    <div class="info-box">
+      Digite coleta e entrega que o sistema calcula automaticamente
+    </div>
+    
+    <div class="input-group">
+      <label>📍 Coleta</label>
+      <input type="text" id="retirada" placeholder="Digite o endereço de coleta">
+    </div>
+    
+    <div class="input-group">
+      <label>🏁 Entrega</label>
+      <input type="text" id="destino" placeholder="Digite o endereço de entrega">
+    </div>
+    
+    <button onclick="calcularEntrega()">
+      CALCULAR ENTREGA
+    </button>
+    
+    <div class="resultado" id="resultado">
+      
+      <h2>💰 Valor da entrega</h2>
+      
+      <div class="valor" id="valorFinal">
+        R$ 0,00
+      </div>
+      
+      <div class="info" id="detalhes"></div>
+      
+      <a id="whatsBtn" class="whats" target="_blank">
+        📲 Solicitar no WhatsApp
+      </a>
+      
+    </div>
+    
+  </div>
+  
+  <script>
+    async function calcularEntrega() {
+      
+      let retirada = document.getElementById('retirada').value;
+      let destino = document.getElementById('destino').value;
+      
+      if (!retirada || !destino) {
+        alert('Preencha coleta e entrega');
+        return;
+      }
+      
+      // CÁLCULO REAL DE DISTÂNCIA VIA OPENROUTESERVICE
+      // Crie uma chave grátis em:
+      // https://openrouteservice.org/
+      
+      const API_KEY = 'SUA_API_KEY_AQUI';
+      
+      async function buscarCoordenadas(endereco) {
+        
+        const resposta = await fetch(
+          `https://api.openrouteservice.org/geocode/search?api_key=${API_KEY}&text=${encodeURIComponent(endereco)}&size=1`
+        );
+        
+        const dados = await resposta.json();
+        
+        if (!dados.features || dados.features.length === 0) {
+          throw new Error('Endereço não encontrado');
+        }
+        
+        return dados.features[0].geometry.coordinates;
+      }
+      
+      const origem = await buscarCoordenadas(retirada);
+      const destinoCoord = await buscarCoordenadas(destino);
+      
+      const rotaResposta = await fetch(
+        'https://api.openrouteservice.org/v2/directions/driving-car',
+        {
+          method: 'POST',
+          headers: {
+            'Authorization': API_KEY,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            coordinates: [origem, destinoCoord]
+          })
+        }
+      );
+      
+      const rotaDados = await rotaResposta.json();
+      
+      let km = rotaDados.routes[0].summary.distance / 1000;
+      
+      km = km.toFixed(1);
+      
+      let taxaBase = 4.99;
+      let valorKm = 1.40;
+      
+      let total = taxaBase + (km * valorKm);
+      
+      // mostra resultado
+      
+      document.getElementById('resultado').style.display = 'block';
+      
+      
+      document.getElementById('valorFinal').innerHTML =
+        'R$ ' + total.toFixed(2).replace('.', ',');
+      
+      
+      document.getElementById('detalhes').innerHTML =
+        `
+📍 <b>Coleta:</b> ${retirada}<br><br>
+🏁 <b>Entrega:</b> ${destino}<br><br>
+🛣 <b>KM estimado:</b> ${km} KM
+`;
+      
+      let mensagem =
+        `Olá! Quero solicitar uma entrega.
+
+📍 Coleta: ${retirada}
+🏁 Entrega: ${destino}
+🛣 KM estimado: ${km} KM
+💰 Valor calculado: R$ ${total.toFixed(2).replace('.', ',')}`;
+      
+      let url =
+        'https://wa.me/5511940344289?text=' + encodeURIComponent(mensagem);
+      
+      
+      document.getElementById('whatsBtn').href = url;
+      
+    }
+  </script>
+  
+</body>
+
+</html>
